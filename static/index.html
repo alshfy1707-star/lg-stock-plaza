@@ -285,6 +285,9 @@
       const previewCanvas = document.getElementById("previewCanvas");
       const pctx = previewCanvas.getContext("2d");
 
+      const cheerleaderImg = new Image();
+      cheerleaderImg.src = "static/cheerleader.jpg";
+
       let W = 0, H = 0, DPR = 1;
       function resize() {
         DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -723,6 +726,87 @@
           ctx.beginPath();
           ctx.roundRect(bTL.x, bTL.y, bw, bh, 10 * bTL.scale);
           ctx.fill();
+
+          // Ornate golden portrait frame hanging right above the scoreboard: 응원단장 짭뽀이
+          {
+            const fCx = (bTL.x + bTR.x) / 2;
+            const s = Math.max(0.28, bTL.scale);
+            const fH = Math.max(46, Math.min(185, bh * 0.62));
+            const fW = fH * 0.72;
+            const pad = Math.max(4, 7 * s);
+            const gap = Math.max(8, 16 * s);
+            const fX = fCx - fW / 2;
+            const fY = bTL.y - gap - fH - Math.max(16, 26 * s);
+
+            // Warm spotlight glow behind the portrait frame
+            const fGlow = ctx.createRadialGradient(fCx, fY + fH / 2, 4, fCx, fY + fH / 2, fH * 0.95);
+            fGlow.addColorStop(0, "rgba(255, 215, 110, 0.34)");
+            fGlow.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = fGlow;
+            ctx.fillRect(fCx - fH, fY - fH * 0.3, fH * 2, fH * 1.7);
+
+            // Hanging cord wire
+            ctx.strokeStyle = "#d4a24c";
+            ctx.lineWidth = Math.max(1, 2 * s);
+            ctx.beginPath();
+            ctx.moveTo(fCx, fY - Math.max(10, 22 * s));
+            ctx.lineTo(fCx - fW * 0.32, fY - pad);
+            ctx.moveTo(fCx, fY - Math.max(10, 22 * s));
+            ctx.lineTo(fCx + fW * 0.32, fY - pad);
+            ctx.stroke();
+
+            // Outer ornate dark-wood & gold frame
+            const fGrad = ctx.createLinearGradient(fX - pad, fY - pad, fX + fW + pad, fY + fH + pad);
+            fGrad.addColorStop(0, "#ffe08a");
+            fGrad.addColorStop(0.5, "#b88228");
+            fGrad.addColorStop(1, "#f6c453");
+            ctx.fillStyle = fGrad;
+            ctx.strokeStyle = "#3a2216";
+            ctx.lineWidth = Math.max(1.5, 3 * s);
+            ctx.beginPath();
+            ctx.roundRect(fX - pad, fY - pad, fW + pad * 2, fH + pad * 2, Math.max(4, 8 * s));
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner mat border
+            ctx.fillStyle = "#1c120d";
+            ctx.fillRect(fX, fY, fW, fH);
+
+            if (cheerleaderImg.complete && cheerleaderImg.naturalWidth > 0) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(fX + 2, fY + 2, fW - 4, fH - 4);
+              ctx.clip();
+              // Cover fit
+              const iw = cheerleaderImg.naturalWidth, ih = cheerleaderImg.naturalHeight;
+              const tw = fW - 4, th = fH - 4;
+              const sc = Math.max(tw / iw, th / ih);
+              const dw = iw * sc, dh = ih * sc;
+              ctx.drawImage(cheerleaderImg, fX + 2 + (tw - dw) / 2, fY + 2 + (th - dh) / 2, dw, dh);
+              ctx.restore();
+            }
+
+            // Gold-rimmed nameplate directly below the frame
+            const npH = Math.max(18, Math.min(34, 28 * s));
+            const npFont = Math.max(10, Math.min(20, Math.round(16 * s)));
+            ctx.font = `800 ${npFont}px Pretendard, sans-serif`;
+            const label = "응원단장 짭뽀이";
+            const npW = Math.max(fW + pad * 2, ctx.measureText(label).width + Math.max(16, 26 * s));
+            const npX = fCx - npW / 2;
+            const npY = fY + fH + pad + Math.max(3, 5 * s);
+            ctx.fillStyle = "#21140e";
+            ctx.strokeStyle = "#f6c453";
+            ctx.lineWidth = Math.max(1.2, 2.2 * s);
+            ctx.beginPath();
+            ctx.roundRect(npX, npY, npW, npH, Math.max(4, 7 * s));
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffe596";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, fCx, npY + npH / 2 + 0.5);
+          }
 
           const cx = (bTL.x + bTR.x) / 2;
           const up = stock && stock.sign > 0;
