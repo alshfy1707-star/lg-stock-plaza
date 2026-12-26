@@ -12,7 +12,7 @@ DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(os.path.dirname(__file__),
 DB_PATH = os.path.join(DATA_DIR, "plaza.db")
 STOCK_CODE = "066570"
 MAX_SEATS = 100
-ONLINE_WINDOW_SEC = 180
+ONLINE_WINDOW_SEC = 12
 CHAT_KEEP = 80
 BUBBLE_SEC = 14
 
@@ -212,6 +212,9 @@ def _ensure_user(conn, user_id, now, nickname=None, tie=None):
 
 
 def _snapshot(conn, now, include_me=None):
+    # Immediately remove users who have stopped pinging / left
+    conn.execute("DELETE FROM users WHERE last_seen <= ?", (now - ONLINE_WINDOW_SEC,))
+    conn.commit()
     rows = conn.execute(
         "SELECT user_id, nickname, seat, tie, last_msg, last_msg_at, pos_x, pos_y, sitting, action_at, yaw FROM users WHERE last_seen > ? ORDER BY pos_y ASC",
         (now - ONLINE_WINDOW_SEC,),
@@ -344,6 +347,18 @@ def chat():
         snap = _snapshot(conn, now, include_me=uid)
         snap["ok"] = True
         return attach_cookie(make_response(jsonify(snap)), uid, is_new)
+    finally:
+        conn.close()
+
+
+@app.post("/api/leave")
+def leave():
+    uid, is_new = get_uid()
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM users WHERE user_id = ?", (uid,))
+        conn.commit()
+        return jsonify(ok=True)
     finally:
         conn.close()
 

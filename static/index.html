@@ -1231,7 +1231,25 @@
         document.getElementById("logSheet").classList.remove("open");
       });
 
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+      function sendLeave() {
+        if (!entered) return;
+        try {
+          if (navigator.sendBeacon) navigator.sendBeacon("api/leave", "");
+          else fetch("api/leave", { method: "POST", keepalive: true }).catch(() => {});
+        } catch (err) {}
+      }
+      window.addEventListener("pagehide", sendLeave);
+      window.addEventListener("beforeunload", sendLeave);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) sendLeave();
+        else if (entered) {
+          fetch("api/join", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nickname: myNick || "구광모", tie: myTie || "lgred" })
+          }).then(() => syncPos()).catch(() => {});
+        }
+      });
 
       document.getElementById("entryNick").value = myNick || "";
       renderEntryTies();
